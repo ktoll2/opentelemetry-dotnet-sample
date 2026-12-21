@@ -1,0 +1,47 @@
+# Minimal Collector config matching the tail sampling example in the post.
+# Requires the contrib distribution, which includes the tail_sampling processor.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: slow
+        type: latency
+        latency: { threshold_ms: 1000 }
+      - name: baseline
+        type: probabilistic
+        probabilistic: { sampling_percentage: 10 }
+
+exporters:
+  # Prints a summary of what it forwards. The exporter samples its own log output,
+  # so count kept traces in the dashboard, not from these lines.
+  debug:
+    verbosity: normal
+  # Forwards to the Aspire Dashboard in docker-compose.yml. Swap for your real backend's exporter.
+  otlp_grpc/dashboard:
+    endpoint: aspire-dashboard:18889
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [tail_sampling]
+      exporters: [debug, otlp_grpc/dashboard]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug, otlp_grpc/dashboard]
+    logs:
+      receivers: [otlp]
+      exporters: [debug, otlp_grpc/dashboard]

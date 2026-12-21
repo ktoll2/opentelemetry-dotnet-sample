@@ -1,0 +1,31 @@
+# Local telemetry tooling. Both services are for local use only: every port is bound to
+# localhost, and the dashboard allows anonymous access.
+#
+#   docker compose up -d                        starts the dashboard
+#   docker compose --profile collector up -d    starts the dashboard and the Collector
+services:
+  # The standalone .NET Aspire Dashboard: receives OTLP and shows traces, metrics, and logs.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    container_name: orders-aspire-dashboard
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:18888:18888"   # dashboard UI
+      - "127.0.0.1:4317:18889"    # OTLP over gRPC (the .NET exporter default)
+      - "127.0.0.1:4318:18890"    # OTLP over HTTP
+
+  # The Collector sits between the app and the dashboard and applies the tail sampling policy.
+  # It uses the contrib distribution, which includes the tail_sampling processor.
+  # Point the app at it with OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:14317.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: orders-otel-collector
+    profiles: ["collector"]
+    depends_on:
+      - aspire-dashboard
+    volumes:
+      - ./collector/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "127.0.0.1:14317:4317"    # OTLP over gRPC
+      - "127.0.0.1:14318:4318"    # OTLP over HTTP

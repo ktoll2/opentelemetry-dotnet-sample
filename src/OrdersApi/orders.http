@@ -1,0 +1,48 @@
+@host = http://localhost:5248
+
+### Place an order through the web channel. Returns 200 with the channel and total.
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "accountId": "acct-1",
+  "channel": "web",
+  "items": [
+    { "sku": "A", "quantity": 2, "unitPrice": 19.5 }
+  ]
+}
+
+### Place an order through the mobile channel. Use it with the one above to see orders.placed split by channel.
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "accountId": "acct-2",
+  "channel": "mobile",
+  "items": [
+    { "sku": "B", "quantity": 1, "unitPrice": 130 },
+    { "sku": "C", "quantity": 3, "unitPrice": 12.25 }
+  ]
+}
+
+### A large order, to land in a high histogram bucket for orders.value.
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "accountId": "acct-3",
+  "channel": "web",
+  "items": [
+    { "sku": "D", "quantity": 1, "unitPrice": 900 }
+  ]
+}
+
+### An order with no items. Returns 400, and records the exception on the PlaceOrder span.
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "accountId": "acct-4",
+  "channel": "web",
+  "items": []
+}
